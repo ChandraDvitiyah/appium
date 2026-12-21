@@ -11,6 +11,7 @@ import {createSandbox, type SinonSandbox} from 'sinon';
 import {IMAGE_STRATEGY} from '../../lib/constants.js';
 import type {ImageElementFinder as TImageElementFinder} from '../../lib/finder.js';
 import {ImageElement} from '../../lib/image-element.js';
+import {log} from '../../lib/logger.js';
 
 // finder.js and plugin.js both statically import compareImages from compare.js;
 // the mock must be registered before they are loaded, since ESM bindings are
@@ -150,6 +151,26 @@ describe('finding elements by image', function () {
       assert.deepStrictEqual(
         els.map((el) => f.getImageElement(util.unwrapElement(el))!.rect),
         rects,
+      );
+    });
+    it('warns only when a single find returns more image elements than the cache can hold', async function () {
+      const warn = sandbox.stub(log, 'warn');
+      const finder = new ImageElementFinder(2);
+      const matches = [rect, {...rect, x: 50}, {...rect, y: 100}].map((r) => ({rect: r, score}));
+      compareStub.onFirstCall().resolves(matches.slice(0, 2));
+      compareStub.onSecondCall().resolves(matches);
+      sandbox.stub(finder, 'getScreenshotForImageFind').resolves({screenshot});
+
+      await finder.findByImage(template, d as any, {multiple: true});
+      assert.ok(warn.notCalled);
+
+      const els = (await finder.findByImage(template, d as any, {multiple: true})) as Element[];
+      assert.strictEqual(els.length, 3);
+      assert.ok(warn.calledOnce);
+      assert.match(warn.firstCall.args[0], /3 image elements.*first 2.*narrower locator/);
+      assert.deepStrictEqual(
+        els.map((el) => finder.getImageElement(util.unwrapElement(el))?.rect),
+        [matches[0].rect, matches[1].rect, undefined],
       );
     });
     it('should find an image element inside the container when a better match is outside of it', async function () {

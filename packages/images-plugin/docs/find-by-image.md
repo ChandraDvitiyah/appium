@@ -30,6 +30,8 @@ These actions are supported on "Image Elements" because they are the actions whi
 
 It's important to keep this important point in mind: there is nothing "magic" about Image Elements---they merely reference screen coordinates, and thus "tapping" an Image Element is internally nothing more than Appium constructing a tap at a point in the center of the Image Element's screen bounds (and in fact you can tell Appium which API to use to perform that tap---see below).
 
+If a single `findElements` call matches more than 100 image elements, Appium logs a warning and returns all matches in order. Only the first 100 IDs are cached. Commands on the remaining IDs fail with `no such element`. Use a more specific template or [search within a container](#finding-inside-an-element) to narrow the results.
+
 ### Related Settings
 
 Because finding elements by image relies on image analysis software in conjunction with Appium's screenshot functionality and the reference images you yourself provide, we provide a number of settings that help you modulate this feature, in some cases potentially speeding up the match or making it more accurate.

@@ -611,6 +611,14 @@ export class ImageElementFinder {
       return elements[0];
     }
 
+    const {max} = this._imgElCache;
+    if (multiple && max > 0 && elements.length > max) {
+      log.warn(
+        `Found ${elements.length} image elements, but only the first ${max} fit in the cache. Use a narrower locator.`,
+      );
+      // Return every match in order without letting later matches evict the first ones.
+      return elements.map((imgEl, index) => (index < max ? this.registerImageElement(imgEl) : imgEl.asElement()));
+    }
     const registeredElements = elements.map((imgEl) => this.registerImageElement(imgEl));
     return multiple ? registeredElements : registeredElements[0];
   }
